@@ -239,11 +239,71 @@
   };
 
   // ---------- step-by-step rules ----------
-  const XS = [-3, -2, -1, 0, 1, 2, 3];
+  const XS = [-3, -2, -1, 0, 1, 2, 3], XS5 = [-2, -1, 0, 1, 2];
+  const times = (x, n) => Array(n).fill(par(x)).join(" × ");
   const RULES = {
-    "x+1": { name: "y = x + 1", f: x => x + 1, box: [-5, 5, -3, 5], work: x => `${fmtN(x)} + 1 = ${fmtN(x + 1)}`, done: "All the points sit on one straight line!" },
-    "x2": { name: "y = x²", f: x => x * x, box: [-5, 5, -1, 10], work: x => `${par(x)} × ${par(x)} = ${fmtN(x * x)}`, done: "The points make a U-shape!" }
+    "x+1": { name: "y = x + 1", f: x => x + 1, xs: XS, box: [-5, 5, -3, 5], work: x => `${fmtN(x)} + 1 = ${fmtN(x + 1)}`, done: "All the points sit on one straight line!" },
+    "x2": { name: "y = x²", f: x => x * x, xs: XS, box: [-5, 5, -1, 10], work: x => `${par(x)} × ${par(x)} = ${fmtN(x * x)}`, done: "The points make a U-shape!" },
+    // The power family, with fewer points so the big numbers still fit.
+    "p1": { name: "y = x", label: "y = x", f: x => x, xs: XS5, box: [-3, 3, -3, 3], work: x => fmtN(x), done: "A straight line through the middle." },
+    "p2": { name: "y = x²", label: "y = x²", f: x => x * x, xs: XS5, box: [-3, 3, -1, 5], work: x => `${times(x, 2)} = ${fmtN(x ** 2)}`, done: "A U-shape. A negative x still gives a positive y." },
+    "p3": { name: "y = x³", label: "y = x³", f: x => x ** 3, xs: XS5, box: [-3, 3, -9, 9], work: x => `${times(x, 3)} = ${fmtN(x ** 3)}`, done: "An S-shape. A negative x gives a negative y." },
+    "p4": { name: "y = x⁴", label: "y = x⁴", f: x => x ** 4, xs: XS5, box: [-3, 3, -1, 17], work: x => `${times(x, 4)} = ${fmtN(x ** 4)}`, done: "A U-shape again, with a flatter bottom and steeper sides than x²." }
   };
+
+  // Work out a rule one point at a time, then connect the dots.
+  // With several rules, a row of choice buttons sits on top; `compare` greys in the other rules once connected.
+  function stepsDemo(el, keys, compare) {
+    let rule = RULES[keys[0]];
+    const { canvas, controls, out } = build(el, compare ? "1 / 1" : "4 / 3", "A grid where points are added one at a time");
+    if (keys.length > 1) choices(el, canvas, keys.map(k => [k, RULES[k].label || RULES[k].name]), keys[0], k => { rule = RULES[k]; reset(); });
+    const wrap = document.createElement("div");
+    wrap.className = "table-wrap";
+    el.insertBefore(wrap, controls);
+    let rows, k = 0, joined = false;
+    const add = button(controls, "Add next point", () => { if (k < rule.xs.length) { k++; update(); } });
+    const join = button(controls, "Connect the dots", () => { joined = true; update(); });
+    button(controls, "Start over", () => { k = 0; joined = false; update(); }, true);
+    function reset() {
+      k = 0; joined = false;
+      wrap.innerHTML = `<table class="xy"><tr><th scope="row">x</th>${rule.xs.map(x => `<td>${fmtN(x)}</td>`).join("")}</tr>` +
+        `<tr><th scope="row">y</th>${rule.xs.map(() => `<td class="q">?</td>`).join("")}</tr></table>`;
+      rows = wrap.querySelectorAll("tr");
+      canvas.setAttribute("aria-label", "A grid where points for " + rule.name + " are added one at a time");
+      update();
+    }
+    function draw() {
+      const { ctx, w, h } = surface(canvas), c = colors(), xs = rule.xs;
+      const v = view2d(w, h, rule.box);
+      grid2d(ctx, v, c);
+      if (joined && compare) keys.forEach(key => { if (RULES[key] !== rule) plotFn(ctx, v, RULES[key].f, c.muted, 1.5); });
+      if (joined) plotFn(ctx, v, rule.f, c.curve, 3.5);
+      for (let i = 0; i < k; i++) {
+        const x = xs[i], y = rule.f(x), latest = i === k - 1 && !joined;
+        if (latest) line(ctx, v.sx(x), v.sy(0), v.sx(x), v.sy(y), c.accent, 2, [5, 5]);
+        dot(ctx, v.sx(x), v.sy(y), latest ? 8 : 6, c.accent);
+        if (latest) label(ctx, pt(x, y), v.sx(x) + 10, v.sy(y) - 6, c.ink, "left", "bottom", 13);
+      }
+    }
+    function update() {
+      const xs = rule.xs;
+      rows.forEach(r => r.querySelectorAll("td").forEach((td, i) => td.classList.toggle("now", i === k - 1 && !joined)));
+      rows[1].querySelectorAll("td").forEach((td, i) => {
+        td.textContent = i < k ? fmtN(rule.f(xs[i])) : "?";
+        td.classList.toggle("q", i >= k);
+      });
+      add.disabled = k >= xs.length;
+      join.disabled = k < xs.length || joined;
+      if (k === 0) out.innerHTML = `Rule: <b>${rule.name}</b>. Press "Add next point" to start.`;
+      else if (joined) out.innerHTML = `That is the graph of <b>${rule.name}</b>. ${compare ? rule.done + " The grey curves are its cousins." : "Every point on it follows the rule."}`;
+      else {
+        const x = xs[k - 1];
+        out.innerHTML = `x = ${fmtN(x)}, so y = ${rule.work(x)}. Point <b>${pt(x, rule.f(x))}</b>.` + (k === xs.length ? ` ${compare ? "" : rule.done + " "}Now connect them.` : "");
+      }
+      draw();
+    }
+    redraws.push(draw); reset();
+  }
 
   const demos = {
     // Tap the grid to drop points and read their addresses.
@@ -285,52 +345,7 @@
     },
 
     // Work out a rule one point at a time, then connect the dots.
-    steps(el) {
-      const rule = RULES[el.dataset.rule] || RULES["x+1"];
-      const { canvas, controls, out } = build(el, "4 / 3", "A grid where points for " + rule.name + " are added one at a time");
-      const wrap = document.createElement("div");
-      wrap.className = "table-wrap";
-      wrap.innerHTML = `<table class="xy"><tr><th scope="row">x</th>${XS.map(x => `<td>${fmtN(x)}</td>`).join("")}</tr>` +
-        `<tr><th scope="row">y</th>${XS.map(() => `<td class="q">?</td>`).join("")}</tr></table>`;
-      el.insertBefore(wrap, controls);
-      const rows = wrap.querySelectorAll("tr");
-      let k = 0, joined = false;
-      const add = button(controls, "Add next point", () => {
-        if (k >= XS.length) return;
-        k++; update();
-      });
-      const join = button(controls, "Connect the dots", () => { joined = true; update(); });
-      button(controls, "Start over", () => { k = 0; joined = false; update(); }, true);
-      function draw() {
-        const { ctx, w, h } = surface(canvas), c = colors();
-        const v = view2d(w, h, rule.box);
-        grid2d(ctx, v, c);
-        if (joined) plotFn(ctx, v, rule.f, c.curve, 3.5);
-        for (let i = 0; i < k; i++) {
-          const x = XS[i], y = rule.f(x), latest = i === k - 1 && !joined;
-          if (latest) line(ctx, v.sx(x), v.sy(0), v.sx(x), v.sy(y), c.accent, 2, [5, 5]);
-          dot(ctx, v.sx(x), v.sy(y), latest ? 8 : 6, c.accent);
-          if (latest) label(ctx, pt(x, y), v.sx(x) + 10, v.sy(y) - 6, c.ink, "left", "bottom", 13);
-        }
-      }
-      function update() {
-        rows.forEach(r => r.querySelectorAll("td").forEach((td, i) => td.classList.toggle("now", i === k - 1 && !joined)));
-        rows[1].querySelectorAll("td").forEach((td, i) => {
-          td.textContent = i < k ? fmtN(rule.f(XS[i])) : "?";
-          td.classList.toggle("q", i >= k);
-        });
-        add.disabled = k >= XS.length;
-        join.disabled = k < XS.length || joined;
-        if (k === 0) out.innerHTML = `Rule: <b>${rule.name}</b>. Press "Add next point" to start.`;
-        else if (joined) out.innerHTML = `That is the graph of <b>${rule.name}</b>. Every point on it follows the rule.`;
-        else {
-          const x = XS[k - 1];
-          out.innerHTML = `x = ${fmtN(x)}, so y = ${rule.work(x)}. Point <b>${pt(x, rule.f(x))}</b>.` + (k === XS.length ? ` ${rule.done} Now connect them.` : "");
-        }
-        draw();
-      }
-      redraws.push(draw); update();
-    },
+    steps(el) { stepsDemo(el, [RULES[el.dataset.rule] ? el.dataset.rule : "x+1"], false); },
 
     // y = m x + b with sliders.
     "line-sliders"(el) {
@@ -381,31 +396,8 @@
       redraws.push(draw); upd();
     },
 
-    // x, x², x³, x⁴ side by side.
-    powers(el) {
-      const { canvas, controls, out } = build(el, "4 / 3", "Graphs of x, x squared, x cubed and x to the fourth");
-      const P = {
-        x: { f: x => x, name: "y = x", say: "A straight line through the middle." },
-        x2: { f: x => x * x, name: "y = x²", say: "A U-shape. A negative x still gives a positive y." },
-        x3: { f: x => x * x * x, name: "y = x³", say: "An S-shape. A negative x gives a negative y." },
-        x4: { f: x => x ** 4, name: "y = x⁴", say: "A U-shape with a flatter bottom and steeper sides than x²." }
-      };
-      let sel = "x2";
-      choices(el, controls, [["x", "y = x"], ["x2", "y = x²"], ["x3", "y = x³"], ["x4", "y = x⁴"]], sel, k => { sel = k; draw(); say(); });
-      controls.remove();
-      function draw() {
-        const { ctx, w, h } = surface(canvas), c = colors();
-        const v = view2d(w, h, [-2.5, 2.5, -3, 4]);
-        grid2d(ctx, v, c);
-        Object.keys(P).forEach(k => { if (k !== sel) plotFn(ctx, v, P[k].f, c.muted, 1.5); });
-        plotFn(ctx, v, P[sel].f, c.accent, 4);
-        dot(ctx, v.sx(0), v.sy(0), 6, c.ink);
-        dot(ctx, v.sx(1), v.sy(1), 6, c.ink);
-        label(ctx, "(1, 1)", v.sx(1) + 9, v.sy(1) + 4, c.ink, "left", "top", 12);
-      }
-      function say() { out.innerHTML = `<b>${P[sel].name}</b> · ${P[sel].say}`; }
-      redraws.push(draw); draw(); say();
-    },
+    // x, x², x³, x⁴: pick one at the top, then build it step by step.
+    powers(el) { stepsDemo(el, ["p1", "p2", "p3", "p4"], true); },
 
     // Tap grid points to test x² + y² = 25.
     "circle-hunt"(el) {
