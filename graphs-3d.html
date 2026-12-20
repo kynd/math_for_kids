@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>3D Graphs</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="has-side" style="--tc: var(--t0)">
+<main class="wrap">
+  <header>
+    <p class="tag">Drawing graphs · Part 4</p>
+    <h1>3D Graphs</h1>
+    <p class="lede">So far our graphs were flat, with x and y. Add a third direction, z, that points up, and graphs become shapes you can spin around.</p>
+  </header>
+
+  <section>
+    <h2>Points in 3D</h2>
+    <p>A 3D point has three numbers, like (2, 1, 3). Go 2 along x, then 1 along y, then 3 up. Drag the picture to look from another side.</p>
+    <div class="demo" data-demo="point3d"></div>
+    <p class="takeaway">The first two numbers find a spot on the floor. The third number is the height.</p>
+  </section>
+
+  <section>
+    <h2>Build a surface, row by row</h2>
+    <p>A 3D rule gives a height z for every spot on the floor. Add the points one row at a time, then connect them. Try all three shapes.</p>
+    <div class="demo" data-demo="surface-steps"></div>
+    <p class="takeaway">Just like dots on a grid made lines and curves, dots in space make surfaces.</p>
+  </section>
+
+  <section>
+    <h2>Slice it</h2>
+    <p>Cut the bowl with a flat wall. Look at the orange edge where the wall cuts through.</p>
+    <div class="demo" data-demo="slice3d"></div>
+    <p class="takeaway">Every slice of the bowl is a parabola, the same U-shape as y = x². 3D graphs are built from the 2D graphs you already know.</p>
+  </section>
+
+  <section>
+    <h2>Quiz time</h2>
+    <p>Read 3D points, work out heights, and name the shapes.</p>
+    <div data-quiz="space"></div>
+  </section>
+
+  <nav class="pager">
+    <a href="graphs-circles.html">← Circles</a>
+    <a href="limits.html">Next: Calculus, Limits →</a>
+  </nav>
+</main>
+<script src="nav.js"></script>
+<script src="graphs.js"></script>
+</body>
+</html>

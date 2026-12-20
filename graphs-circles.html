@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Circles</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="has-side" style="--tc: var(--t0)">
+<main class="wrap">
+  <header>
+    <p class="tag">Drawing graphs · Part 3</p>
+    <h1>Circles</h1>
+    <p class="lede">Circles have a rule too. This time both x and y get squared, and then added together.</p>
+  </header>
+
+  <section>
+    <h2>Hunt for circle points</h2>
+    <p>The rule is x² + y² = 25. A point is on the circle only if x² + y² comes out to exactly 25. Tap spots where the grid lines cross to test them. Can you find all 12?</p>
+    <div class="demo" data-demo="circle-hunt"></div>
+    <p class="takeaway">All the winning points are exactly 5 steps from the middle. Together they trace a circle with radius 5.</p>
+  </section>
+
+  <section>
+    <h2>Why it makes a circle</h2>
+    <p>Move the point around the circle. The orange x side and the green y side make a triangle. The long side is the radius, r.</p>
+    <div class="demo" data-demo="circle-radius"></div>
+    <p class="takeaway">For every point on the circle, x² + y² = r². Set the radius to 1 to see the smallest friendly circle, x² + y² = 1.</p>
+  </section>
+
+  <section>
+    <h2>Quiz time</h2>
+    <p>Test points, find the radius, and tap a point on the circle.</p>
+    <div data-quiz="circles"></div>
+  </section>
+
+  <nav class="pager">
+    <a href="graphs-curves.html">← Curves</a>
+    <a href="graphs-3d.html">Next: 3D graphs →</a>
+  </nav>
+</main>
+<script src="nav.js"></script>
+<script src="graphs.js"></script>
+</body>
+</html>

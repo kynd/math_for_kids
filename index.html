@@ -7,21 +7,31 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;600;700;800&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body class="has-side">
 
 <main class="wrap">
   <header>
     <p class="tag">Calculus for curious kids</p>
     <h1>First Steps in Calculus</h1>
     <p class="lede">Calculus is math about change. It helps us figure out how fast things change, and how much they add up to.</p>
-    <p>Scientists use it to fly rockets. Game makers use it to make things move smoothly. You can learn the big ideas without any hard formulas. There are four of them. Try each demo, then tap the link to explore more.</p>
+    <p>Scientists use it to fly rockets. Game makers use it to make things move smoothly. You can learn the big ideas without any hard formulas. Start by learning to draw graphs, then try the four big ideas. Each part has demos to play with.</p>
     <ul class="map">
+      <li><a href="graphs-lines.html" style="--tc: var(--t0)">Start here: Drawing graphs</a></li>
       <li><a href="limits.html" style="--tc: var(--t1)">1. Limits</a></li>
       <li><a href="derivatives.html" style="--tc: var(--t2)">2. Derivatives</a></li>
       <li><a href="integrals.html" style="--tc: var(--t3)">3. Integrals</a></li>
       <li><a href="connection.html" style="--tc: var(--t4)">4. The Big Connection</a></li>
     </ul>
   </header>
+
+  <section style="--tc: var(--t0)">
+    <p class="tag">Start here · Drawing graphs</p>
+    <h2>Turning rules into pictures</h2>
+    <p>Calculus talks a lot about graphs, so let's learn to draw them. The rule y = x + 1 means "take x and add 1." Work out one point at a time and watch a picture appear.</p>
+    <div class="demo" data-demo="steps" data-rule="x+1"></div>
+    <p>From straight lines we go on to curves, circles and even 3D shapes. Each part ends with a quiz.</p>
+    <a class="more" href="graphs-lines.html">Start drawing graphs →</a>
+  </section>
 
   <section style="--tc: var(--t1)">
     <p class="tag">Big idea 1 · Limits</p>
@@ -59,6 +69,8 @@
     <a class="more" href="connection.html">Explore the big connection →</a>
   </section>
 </main>
+<script src="nav.js"></script>
 <script src="demos.js"></script>
+<script src="graphs.js"></script>
 </body>
 </html>

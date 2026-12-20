@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Curves</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="has-side" style="--tc: var(--t0)">
+<main class="wrap">
+  <header>
+    <p class="tag">Drawing graphs · Part 2</p>
+    <h1>Curves</h1>
+    <p class="lede">Not every rule makes a straight line. When x gets multiplied by itself, the graph starts to bend.</p>
+  </header>
+
+  <section>
+    <h2>y = x², step by step</h2>
+    <p>x² means x times x, so 3² = 9. What about (−3)²? A negative times a negative is positive, so it's 9 too. Add the points and see what shape they make.</p>
+    <div class="demo" data-demo="steps" data-rule="x2"></div>
+    <p class="takeaway">The points make a U-shape called a parabola. A ball you throw follows this shape!</p>
+  </section>
+
+  <section>
+    <h2>Bend it and move it</h2>
+    <p>Now try y = a x² + c. The number a bends the U. The number c slides it up or down.</p>
+    <div class="demo" data-demo="parabola-sliders"></div>
+    <p class="takeaway">A big a makes a narrow U. A negative a flips it upside down. When a is 0, the curve turns into a flat line.</p>
+  </section>
+
+  <section>
+    <h2>A family of powers</h2>
+    <p>x, x², x³ and x⁴ are cousins. Tap each one to see its shape. The others stay in grey so you can compare.</p>
+    <div class="demo" data-demo="powers"></div>
+    <p class="takeaway">Every one of them goes through (0, 0) and (1, 1). Can you see why? 1 × 1 × 1 is still 1.</p>
+  </section>
+
+  <section>
+    <h2>Quiz time</h2>
+    <p>Match curves to their rules and work out some squares.</p>
+    <div data-quiz="curves"></div>
+  </section>
+
+  <nav class="pager">
+    <a href="graphs-lines.html">← Points and lines</a>
+    <a href="graphs-circles.html">Next: Circles →</a>
+  </nav>
+</main>
+<script src="nav.js"></script>
+<script src="graphs.js"></script>
+</body>
+</html>

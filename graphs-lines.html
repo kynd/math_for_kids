@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Points and Lines</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="has-side" style="--tc: var(--t0)">
+<main class="wrap">
+  <header>
+    <p class="tag">Drawing graphs · Part 1</p>
+    <h1>Points and Lines</h1>
+    <p class="lede">A graph is a picture of a math rule. First we learn to put dots on a grid. Then we turn the dots into lines.</p>
+  </header>
+
+  <section>
+    <h2>Every point has an address</h2>
+    <p>A point's address looks like (3, 2). The first number says how far to go right. The second number says how far to go up. Negative numbers go left or down. Tap the grid to drop a point.</p>
+    <div class="demo" data-demo="plot-points"></div>
+    <p class="takeaway">(x, y) means: go x across, then y up. We always start from the middle, (0, 0).</p>
+  </section>
+
+  <section>
+    <h2>Draw a rule, one point at a time</h2>
+    <p>The rule y = x + 1 means "take x and add 1." Pick an x, work out its y, and you have a point. Press the button to add points one by one.</p>
+    <div class="demo" data-demo="steps" data-rule="x+1"></div>
+    <p class="takeaway">All the points land on one straight line. That line is the graph of y = x + 1.</p>
+  </section>
+
+  <section>
+    <h2>Steep or flat? High or low?</h2>
+    <p>Lines like y = 2x + 1 have two numbers. The number in front of x is the <b>steepness</b>. The number on the end is where the line <b>crosses</b> the up-and-down y line.</p>
+    <div class="demo" data-demo="line-sliders"></div>
+    <p class="takeaway">Steepness tells you how far up (or down) to go for each step right. The orange and green steps show it.</p>
+  </section>
+
+  <section>
+    <h2>Quiz time</h2>
+    <p>Five quick questions. Some ask you to tap the grid. You get new questions every time you play.</p>
+    <div data-quiz="lines"></div>
+  </section>
+
+  <nav class="pager">
+    <a href="index.html">← Home</a>
+    <a href="graphs-curves.html">Next: Curves →</a>
+  </nav>
+</main>
+<script src="nav.js"></script>
+<script src="graphs.js"></script>
+</body>
+</html>
