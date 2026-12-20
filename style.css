@@ -200,3 +200,16 @@ button.opt.wrong { border-color: var(--accent); color: var(--accent); text-decor
 .duo figure { margin: 0; display: grid; gap: 0.35rem; min-width: 0; }
 .duo figcaption { font-size: 0.85rem; font-weight: 800; color: var(--muted); text-align: center; }
 @media (max-width: 560px) { .duo { grid-template-columns: 1fr; } }
+
+/* 3D pictures: "drag me to spin" label */
+.spin-wrap { position: relative; width: 100%; max-width: 30rem; margin-inline: auto; }
+.spin-wrap canvas.graph { max-width: 100%; }
+.spin-hint {
+  position: absolute; top: 0.5rem; right: 0.5rem; pointer-events: none;
+  font-size: 0.85rem; font-weight: 800; padding: 0.25rem 0.7rem; border-radius: 999px;
+  background: var(--tc, var(--accent)); color: var(--surface);
+  animation: hint-nudge 1.6s ease-in-out infinite; transition: opacity 0.4s;
+}
+.spin-hint.gone { opacity: 0; animation: none; }
+@keyframes hint-nudge { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(-6px); } }
+@media (prefers-reduced-motion: reduce) { .spin-hint { animation: none; } }

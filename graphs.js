@@ -210,22 +210,50 @@
       ctx.stroke();
     }
   }
-  // Drag (or swipe sideways) to spin a 3D picture.
-  function spinnable(canvas, state, draw) {
-    let drag = null;
+  // Drag (or swipe sideways) to spin a 3D picture. Shows a "Drag me to spin" label until the
+  // first spin, and adds a "Spin it" button to `controls` that turns the picture all the way round.
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function spinnable(canvas, state, draw, controls) {
+    const wrap = document.createElement("div");
+    wrap.className = "spin-wrap";
+    canvas.replaceWith(wrap);
+    const hint = document.createElement("div");
+    hint.className = "spin-hint";
+    hint.setAttribute("aria-hidden", "true");
+    hint.textContent = "\u2194 Drag me to spin";
+    wrap.append(canvas, hint);
+    const spun = () => hint.classList.add("gone");
+    let drag = null, anim = 0;
     canvas.style.touchAction = "pan-y";
     canvas.style.cursor = "grab";
-    canvas.addEventListener("pointerdown", e => { drag = [e.clientX, e.clientY]; canvas.setPointerCapture(e.pointerId); canvas.style.cursor = "grabbing"; });
+    canvas.addEventListener("pointerdown", e => { anim++; drag = [e.clientX, e.clientY]; canvas.setPointerCapture(e.pointerId); canvas.style.cursor = "grabbing"; });
     canvas.addEventListener("pointermove", e => {
       if (!drag) return;
       state.yaw += (e.clientX - drag[0]) * 0.01;
       state.pitch = Math.max(-0.1, Math.min(1.35, state.pitch + (e.clientY - drag[1]) * 0.01));
       drag = [e.clientX, e.clientY];
+      spun();
       draw();
     });
     const end = () => { drag = null; canvas.style.cursor = "grab"; };
     canvas.addEventListener("pointerup", end);
     canvas.addEventListener("pointercancel", end);
+    if (controls) {
+      const b = button(controls, "Spin it", () => {
+        spun();
+        if (reduceMotion) { state.yaw += Math.PI / 2; draw(); return; }
+        const me = ++anim, start = state.yaw, t0 = performance.now();
+        (function step(now) {
+          if (me !== anim) return;
+          const t = Math.min(1, (now - t0) / 3000), e = t < 0.5 ? 2 * t * t : 1 - 2 * (1 - t) * (1 - t);
+          state.yaw = start + e * Math.PI * 2;
+          draw();
+          if (t < 1) requestAnimationFrame(step);
+        })(t0);
+      });
+      b.classList.add("spin-btn");
+      controls.prepend(b);
+    }
   }
   const SURF = {
     bowl: { title: "Bowl", eq: "z = (x² + y²) ÷ 4", f: (x, y) => (x * x + y * y) / 4,
@@ -500,7 +528,7 @@
         out.innerHTML = `Point <b>${pt3(x, y, z)}</b>: ${fmtN(x)} along x, ${fmtN(y)} along y, ${fmtN(z)} ${z < 0 ? "(below the floor)" : "up"}. Drag the picture to spin it.`;
         draw();
       }
-      spinnable(canvas, state, draw);
+      spinnable(canvas, state, draw, controls);
       redraws.push(draw); upd();
     },
 
@@ -552,7 +580,7 @@
         }
         draw();
       }
-      spinnable(canvas, state, draw);
+      spinnable(canvas, state, draw, controls);
       redraws.push(draw); upd();
     },
 
@@ -637,7 +665,7 @@
         out.innerHTML = msg;
         draw();
       }
-      spinnable(c3, state, draw3);
+      spinnable(c3, state, draw3, controls);
       redraws.push(draw); upd();
     },
 
@@ -666,7 +694,7 @@
         out.innerHTML = `At y = ${fmtN(y0)}, the edge is <b>z = (x² + ${fmtN(k)}) ÷ 4</b>. A U-shape, just like y = x²!`;
         draw();
       }
-      spinnable(canvas, state, draw);
+      spinnable(canvas, state, draw, controls);
       redraws.push(draw); upd();
     }
   };
