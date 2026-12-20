@@ -590,10 +590,19 @@
     return { options: list, answer: list.indexOf(correct) };
   }
 
+  // Each quiz has five kinds of question. A run of five asks each kind once, in a random
+  // order, and skips any question asked in the last few runs.
+  const CIRCLES = [
+    { r: 1, on: [[1, 0], [0, 1], [-1, 0], [0, -1]], off: [[1, 1], [-1, 1], [2, 0]] },
+    { r: 5, on: [[5, 0], [0, -5], [3, 4], [-3, 4], [4, -3], [-4, -3]], off: [[3, 3], [4, 4], [2, 4], [5, 1], [-1, 5], [4, 2], [0, 4]] },
+    { r: 10, on: [[6, 8], [-8, 6], [10, 0], [0, -10], [8, -6]], off: [[5, 5], [7, 7], [9, 2], [6, 6], [-4, 8]] },
+    { r: 13, on: [[5, 12], [-12, 5], [12, -5], [0, 13]], off: [[6, 11], [10, 9], [8, 8], [13, 1]] }
+  ];
+  const circleEq = r => `x² + y² = ${r * r}`;
+
   const QUIZZES = {
-    lines() {
-      const type = pick(["click", "match", "value"]);
-      if (type === "click") {
+    lines: {
+      click() {
         let a = rand(-5, 5), b = rand(-4, 4);
         if (a === 0 && b === 0) a = 3;
         return {
@@ -601,99 +610,149 @@
           box: [-6, 6, -5, 5], click: (x, y) => x === a && y === b, target: [a, b],
           explain: p => `${pt(a, b)} means ${Math.abs(a)} ${a < 0 ? "left" : "right"}, then ${Math.abs(b)} ${b < 0 ? "down" : "up"}.` + (p && (p[0] !== a || p[1] !== b) ? ` You tapped ${pt(p[0], p[1])}.` : "")
         };
-      }
-      if (type === "match") {
+      },
+      match() {
         const m = pick([-2, -1, 1, 2, 3]), b = rand(-3, 3);
         const right = lineEq(m, b);
         const { options, answer } = choicesFrom(right, shuffle([lineEq(-m, b), lineEq(m, b === 0 ? 2 : -b), lineEq(m === 1 ? 2 : 1, b), lineEq(-m, b === 0 ? -2 : -b)]));
         return {
-          text: "Which rule draws this blue line?", options, answer, box: [-6, 6, -6, 6],
+          key: "match " + right, text: "Which rule draws this blue line?", options, answer, box: [-6, 6, -6, 6],
           plot: x => m * x + b,
           explain: () => `It crosses the y line at ${fmtN(b)}, and goes ${m > 0 ? "up" : "down"} ${Math.abs(m)} for each step right. So it's <b>${right}</b>.`
         };
+      },
+      value() {
+        const m = rand(1, 3), b = rand(-3, 4), x = rand(-2, 4), ans = m * x + b;
+        const { options, answer } = choicesFrom(fmtN(ans), shuffle([fmtN(ans + m), fmtN(ans - 1), fmtN(x + b), fmtN(ans + 2)]));
+        return {
+          text: `For <b>${lineEq(m, b)}</b>, what is y when x = ${fmtN(x)}?`, options, answer,
+          explain: () => `${m === 1 ? "" : m + " × "}${par(x)} ${b < 0 ? MINUS : "+"} ${Math.abs(b)} = <b>${fmtN(ans)}</b>.`
+        };
+      },
+      steep() {
+        const m = pick([-3, -2, -1, 2, 3, 4]), b = pick([-5, -4, -3, -2, 1, 2, 3, 5]);
+        const { options, answer } = choicesFrom(fmtN(m), shuffle([fmtN(b), fmtN(-m), fmtN(m + 1)]));
+        return {
+          text: `How steep is the line <b>${lineEq(m, b)}</b>?`, options, answer,
+          explain: () => `The steepness is the number in front of x: <b>${fmtN(m)}</b>. ${m > 0 ? "Plus means it goes up" : "Minus means it goes down"} as you move right.`
+        };
+      },
+      cross() {
+        const m = pick([-2, -1, 2, 3]), b = pick([-4, -3, -2, -1, 1, 2, 4, 5]);
+        const { options, answer } = choicesFrom(pt(0, b), shuffle([pt(b, 0), pt(0, m), pt(0, -b)]));
+        return {
+          text: `Where does <b>${lineEq(m, b)}</b> cross the y line?`, options, answer, box: [-6, 6, -6, 6], plot: x => m * x + b, plotAfter: true,
+          explain: () => `On the y line, x = 0. So y = ${fmtN(m)} × 0 ${b < 0 ? MINUS : "+"} ${Math.abs(b)} = ${fmtN(b)}. The point is <b>${pt(0, b)}</b>.`
+        };
       }
-      const m = rand(1, 3), b = rand(-3, 4), x = rand(-2, 4), ans = m * x + b;
-      const { options, answer } = choicesFrom(fmtN(ans), shuffle([fmtN(ans + m), fmtN(ans - 1), fmtN(x + b), fmtN(ans + 2)]));
-      return {
-        text: `For <b>${lineEq(m, b)}</b>, what is y when x = ${fmtN(x)}?`, options, answer,
-        explain: () => `${m === 1 ? "" : m + " × "}${par(x)} ${b < 0 ? MINUS : "+"} ${Math.abs(b)} = <b>${fmtN(ans)}</b>.`
-      };
     },
 
-    curves() {
-      const type = pick(["match", "value", "on"]);
-      if (type === "match") {
+    curves: {
+      match() {
         const pool = [
           { eq: "y = x²", f: x => x * x }, { eq: "y = " + MINUS + "x²", f: x => -x * x },
           { eq: "y = x² + 2", f: x => x * x + 2 }, { eq: "y = x² " + MINUS + " 3", f: x => x * x - 3 },
-          { eq: "y = x³", f: x => x * x * x }, { eq: "y = 2x", f: x => 2 * x }
+          { eq: "y = x³", f: x => x * x * x }, { eq: "y = 2x", f: x => 2 * x },
+          { eq: "y = 2x²", f: x => 2 * x * x }, { eq: "y = " + MINUS + "x² + 4", f: x => 4 - x * x }
         ];
         const right = pick(pool);
         const { options, answer } = choicesFrom(right.eq, shuffle(pool.filter(p => p !== right)).map(p => p.eq));
         return {
-          text: "Which rule draws this blue curve?", options, answer, box: [-4, 4, -5, 6], plot: right.f,
+          key: "match " + right.eq, text: "Which rule draws this blue curve?", options, answer, box: [-4, 4, -5, 6], plot: right.f,
           explain: () => `It goes through ${pt(0, right.f(0))} and ${pt(1, right.f(1))}. Only <b>${right.eq}</b> does that.`
         };
-      }
-      if (type === "value") {
-        const x = pick([-4, -3, -2, 2, 3, 4]), ans = x * x;
+      },
+      value() {
+        const x = pick([-5, -4, -3, -2, 2, 3, 4, 5, 6]), ans = x * x;
         const { options, answer } = choicesFrom(fmtN(ans), [fmtN(-ans), fmtN(2 * x), fmtN(ans + 1)]);
         return {
           text: `For <b>y = x²</b>, what is y when x = ${fmtN(x)}?`, options, answer,
           explain: () => `${par(x)} × ${par(x)} = <b>${ans}</b>.` + (x < 0 ? " A negative times a negative is positive." : "")
         };
-      }
-      const a = rand(-3, 3), on = Math.random() < 0.5, b = on ? a * a : a * a + pick([-1, 1, 2]);
-      return {
-        text: `Is the point <b>${pt(a, b)}</b> on the curve y = x²?`, options: ["Yes", "No"], answer: on ? 0 : 1,
-        explain: () => `When x = ${fmtN(a)}, y = ${par(a)}² = ${a * a}. ${on ? "That matches, so yes!" : `That's not ${fmtN(b)}, so no.`}`
-      };
-    },
-
-    circles() {
-      const type = pick(["on", "radius", "click"]);
-      if (type === "on") {
-        const on = Math.random() < 0.5;
-        const [x, y] = on ? pick([[5, 0], [0, -5], [3, 4], [-3, 4], [4, -3], [-4, -3]]) : pick([[3, 3], [4, 4], [2, 4], [5, 1], [-1, 5], [4, 2], [-3, -5], [0, 4]]);
-        const s = x * x + y * y;
+      },
+      on() {
+        const a = rand(-4, 4), on = Math.random() < 0.5, b = on ? a * a : a * a + pick([-2, -1, 1, 2]);
         return {
-          text: `Is <b>${pt(x, y)}</b> on the circle x² + y² = 25?`, options: ["Yes", "No"], answer: s === 25 ? 0 : 1,
-          explain: () => `${par(x)}² + ${par(y)}² = ${x * x} + ${y * y} = ${s}. ${s === 25 ? "That's 25, so yes!" : "That's not 25, so no."}`
+          text: `Is the point <b>${pt(a, b)}</b> on the curve y = x²?`, options: ["Yes", "No"], answer: on ? 0 : 1,
+          explain: () => `When x = ${fmtN(a)}, y = ${par(a)}² = ${a * a}. ${on ? "That matches, so yes!" : `That's not ${fmtN(b)}, so no.`}`
+        };
+      },
+      opens() {
+        const a = pick([-3, -2, -1, 1, 2, 3]), k = rand(-3, 3);
+        return {
+          text: `Does <b>${quadEq(a, k)}</b> make a U that opens up or down?`, options: ["Up", "Down"], answer: a > 0 ? 0 : 1,
+          explain: () => `The number in front of x² is ${fmtN(a)}. ${a > 0 ? "Plus opens up" : "Minus flips it, so it opens down"}.`
+        };
+      },
+      tip() {
+        const a = pick([-1, 1, 2]), k = pick([-4, -3, -2, -1, 1, 2, 3, 5]);
+        const { options, answer } = choicesFrom(pt(0, k), shuffle([pt(k, 0), pt(0, a), pt(0, -k)]));
+        return {
+          text: `Where is the tip of the U for <b>${quadEq(a, k)}</b>?`, options, answer, box: [-4, 4, -6, 7], plot: x => a * x * x + k, plotAfter: true,
+          explain: () => `The tip is where x = 0. Then the x² part is 0, so y = ${fmtN(k)}. The tip is <b>${pt(0, k)}</b>.`
         };
       }
-      if (type === "radius") {
-        const r = rand(2, 9);
+    },
+
+    circles: {
+      on() {
+        const C = pick(CIRCLES), on = Math.random() < 0.5;
+        const [x, y] = pick(on ? C.on : C.off), s = x * x + y * y;
+        return {
+          text: `Is <b>${pt(x, y)}</b> on the circle ${circleEq(C.r)}?`, options: ["Yes", "No"], answer: s === C.r * C.r ? 0 : 1,
+          explain: () => `${par(x)}² + ${par(y)}² = ${x * x} + ${y * y} = ${s}. ${s === C.r * C.r ? `That's ${C.r * C.r}, so yes!` : `That's not ${C.r * C.r}, so no.`}`
+        };
+      },
+      radius() {
+        const r = rand(2, 12);
         const { options, answer } = choicesFrom(String(r), [String(r * r), String(2 * r), String(r + 1)]);
         return {
-          text: `What is the radius of the circle <b>x² + y² = ${r * r}</b>?`, options, answer,
+          text: `What is the radius of the circle <b>${circleEq(r)}</b>?`, options, answer,
           explain: () => `${r} × ${r} = ${r * r}, so the radius is <b>${r}</b>.`
         };
+      },
+      rule() {
+        const r = rand(2, 9);
+        const { options, answer } = choicesFrom(circleEq(r), shuffle([`x² + y² = ${r}`, `x² + y² = ${2 * r}`, circleEq(r + 1)]));
+        return {
+          text: `A circle around the middle has radius <b>${r}</b>. What is its rule?`, options, answer,
+          explain: () => `Square the radius: ${r} × ${r} = ${r * r}. So the rule is <b>${circleEq(r)}</b>.`
+        };
+      },
+      pickOn() {
+        const C = pick(CIRCLES.slice(1)), right = pick(C.on);
+        const { options, answer } = choicesFrom(pt(...right), shuffle(C.off.map(p => pt(...p))));
+        return {
+          key: "pick " + C.r + pt(...right), text: `Which point is on the circle <b>${circleEq(C.r)}</b>?`, options, answer,
+          explain: () => `${par(right[0])}² + ${par(right[1])}² = ${right[0] ** 2} + ${right[1] ** 2} = ${C.r * C.r}. So <b>${pt(...right)}</b> is on it.`
+        };
+      },
+      click() {
+        return {
+          text: "Tap any point that is on the circle <b>x² + y² = 25</b>.", box: [-6.5, 6.5, -6.5, 6.5],
+          click: (x, y) => x * x + y * y === 25, showCircle: 5,
+          explain: p => (p ? `${pt(p[0], p[1])}: ${p[0] * p[0]} + ${p[1] * p[1]} = ${p[0] * p[0] + p[1] * p[1]}. ` : "") + "The green dots are all 12 whole-number points on the circle."
+        };
       }
-      return {
-        text: "Tap any point that is on the circle <b>x² + y² = 25</b>.", box: [-6.5, 6.5, -6.5, 6.5],
-        click: (x, y) => x * x + y * y === 25, showCircle: 5,
-        explain: p => (p ? `${pt(p[0], p[1])}: ${p[0] * p[0]} + ${p[1] * p[1]} = ${p[0] * p[0] + p[1] * p[1]}. ` : "") + "The green dots are all 12 whole-number points on the circle."
-      };
     },
 
-    space() {
-      const type = pick(["higher", "value", "shape"]);
-      if (type === "higher") {
+    space: {
+      higher() {
         const z1 = rand(-1, 4); let z2 = rand(-1, 4); if (z2 === z1) z2 = z1 + 2;
         const A = [rand(-3, 3), rand(-3, 3), z1], B = [rand(-3, 3), rand(-3, 3), z2];
         const right = z1 > z2 ? pt3(...A) : pt3(...B);
         const options = [pt3(...A), pt3(...B)];
         return {
-          text: "Which point is higher up?", options, answer: options.indexOf(right),
-          points3: [A, B],
+          text: "Which point is higher up?", options, answer: options.indexOf(right), points3: [A, B],
           explain: () => `The third number is the height. ${fmtN(Math.max(z1, z2))} is more than ${fmtN(Math.min(z1, z2))}, so <b>${right}</b> is higher.`
         };
-      }
-      if (type === "value") {
+      },
+      value() {
         const rules = [
           { name: "z = x + y", f: (x, y) => x + y, show: (x, y) => `${par(x)} + ${par(y)}` },
           { name: "z = x × y", f: (x, y) => x * y, show: (x, y) => `${par(x)} × ${par(y)}` },
-          { name: "z = x² + y²", f: (x, y) => x * x + y * y, show: (x, y) => `${par(x)}² + ${par(y)}²` }
+          { name: "z = x² + y²", f: (x, y) => x * x + y * y, show: (x, y) => `${par(x)}² + ${par(y)}²` },
+          { name: "z = 2x " + MINUS + " y", f: (x, y) => 2 * x - y, show: (x, y) => `2 × ${par(x)} ${MINUS} ${par(y)}` }
         ];
         const R = pick(rules), x = rand(-2, 3), y = rand(1, 3), ans = R.f(x, y);
         const { options, answer } = choicesFrom(fmtN(ans), shuffle([fmtN(ans + 1), fmtN(x + y + 2), fmtN(x * y + 1), fmtN(ans - 2)]));
@@ -701,18 +760,53 @@
           text: `For <b>${R.name}</b>, what is z at x = ${fmtN(x)}, y = ${fmtN(y)}?`, options, answer,
           explain: () => `z = ${R.show(x, y)} = <b>${fmtN(ans)}</b>.`
         };
+      },
+      shape() {
+        const key = pick(Object.keys(SURF)), right = SURF[key].title;
+        const { options, answer } = choicesFrom(right, shuffle(Object.values(SURF).map(s => s.title)));
+        return {
+          key: "shape " + key, text: "Which name fits this surface?", options, answer, surface: key,
+          explain: () => `It's the <b>${right.toLowerCase()}</b>, ${SURF[key].eq}.`
+        };
+      },
+      read() {
+        let p = [rand(-3, 3), rand(-3, 3), rand(1, 3)];
+        if (p[0] === p[1]) p[1] = p[0] === 3 ? -2 : p[0] + 1;
+        const right = pt3(...p);
+        const { options, answer } = choicesFrom(right, shuffle([pt3(p[1], p[0], p[2]), pt3(p[0], p[1], -p[2]), pt3(p[2], p[1], p[0])]));
+        return {
+          text: "What are this point's three numbers? (x is orange, y is green, z is up.)", options, answer, points3: [p], hideLabels: true,
+          explain: () => `Go ${fmtN(p[0])} along orange x, ${fmtN(p[1])} along green y, then ${p[2]} up. That's <b>${right}</b>.`
+        };
+      },
+      floor() {
+        const x = rand(-3, 3), y = rand(-3, 3), z = rand(1, 5);
+        const { options, answer } = choicesFrom(pt3(x, y, 0), shuffle([pt3(x, y, z), pt3(0, 0, z), pt3(y, x, 0)]));
+        return {
+          text: `A ball floats at <b>${pt3(x, y, z)}</b>. It drops straight down to the floor. Where does it land?`, options, answer,
+          explain: () => `Dropping straight down only changes the height, and the floor has height 0. It lands at <b>${pt3(x, y, 0)}</b>.`
+        };
       }
-      const key = pick(Object.keys(SURF)), right = SURF[key].title;
-      const { options, answer } = choicesFrom(right, shuffle(Object.values(SURF).map(s => s.title)));
-      return {
-        text: "Which name fits this surface?", options, answer, surface: key,
-        explain: () => `It's the <b>${right.toLowerCase()}</b>, ${SURF[key].eq}.`
-      };
     }
   };
 
-  function quiz(el, gen) {
+  function quiz(el, bank) {
     const TOTAL = 5;
+    let plan = [], recent = [];
+    function newPlan() {
+      plan = [];
+      while (plan.length < TOTAL) plan.push(...shuffle(Object.keys(bank)));
+      plan = plan.slice(0, TOTAL);
+    }
+    // Make a question of the planned kind that wasn't asked recently.
+    function gen() {
+      const make = bank[plan[n]];
+      let q = make();
+      for (let tries = 0; tries < 40 && recent.includes(q.key || q.text); tries++) q = make();
+      recent.push(q.key || q.text);
+      if (recent.length > 12) recent.shift();
+      return q;
+    }
     el.classList.add("demo", "quiz");
     const head = document.createElement("p"); head.className = "qhead";
     const qtext = document.createElement("p"); qtext.className = "qtext";
@@ -733,7 +827,7 @@
       if (q.box) {
         V = view2d(w, h, q.box);
         grid2d(ctx, V, c);
-        if (q.plot) plotFn(ctx, V, q.plot, c.curve, 3.5);
+        if (q.plot && (!q.plotAfter || done)) plotFn(ctx, V, q.plot, c.curve, 3.5);
         if (q.showCircle && done) {
           circle2d(ctx, V, q.showCircle, c.curve, 2.5);
           for (let x = -5; x <= 5; x++) for (let y = -5; y <= 5; y++) if (x * x + y * y === 25) dot(ctx, V.sx(x), V.sy(y), 5, c.green);
@@ -752,7 +846,7 @@
         const s = P(p[0], p[1], 0), t = P(...p);
         dot(ctx, s[0], s[1], 3.5, c.muted);
         dot(ctx, t[0], t[1], 7, c.accent);
-        label(ctx, pt3(...p), t[0] + 10, t[1] - 4, c.ink, "left", "bottom", 12);
+        if (!q.hideLabels || done) label(ctx, pt3(...p), t[0] + 10, t[1] - 4, c.ink, "left", "bottom", 12);
       });
     }
     function ask() {
@@ -793,7 +887,7 @@
       finish(q.click(picked[0], picked[1]));
     });
     next.addEventListener("click", () => {
-      if (n === -1) { n = 0; score = 0; ask(); return; }
+      if (n === -1) { n = 0; score = 0; newPlan(); ask(); return; }
       n++;
       if (n < TOTAL) { ask(); return; }
       head.textContent = "Quiz finished";
@@ -803,6 +897,7 @@
       n = -1;
     });
     redraws.push(() => { if (q) draw(); });
+    newPlan();
     ask();
   }
 
