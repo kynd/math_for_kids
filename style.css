@@ -190,3 +190,13 @@ button.opt.wrong { border-color: var(--accent); color: var(--accent); text-decor
 .feedback .ok { color: var(--green); }
 .feedback .no { color: var(--accent); }
 .demo canvas.graph { max-width: 30rem; max-height: none; margin-inline: auto; }
+
+/* 3D page: rule box and side-by-side views */
+.rule {
+  justify-self: start; font-family: var(--font-display); font-weight: 500; font-size: 1.3rem;
+  padding: 0.35rem 0.9rem; border: 2px dashed var(--tc, var(--accent)); border-radius: 12px; background: var(--bg);
+}
+.duo { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+.duo figure { margin: 0; display: grid; gap: 0.35rem; min-width: 0; }
+.duo figcaption { font-size: 0.85rem; font-weight: 800; color: var(--muted); text-align: center; }
+@media (max-width: 560px) { .duo { grid-template-columns: 1fr; } }

@@ -23,22 +23,32 @@
   </section>
 
   <section>
-    <h2>Build a surface, row by row</h2>
-    <p>A 3D rule gives a height z for every spot on the floor. Add the points one row at a time, then connect them. Try all three shapes.</p>
+    <h2>A rule gives every spot a height</h2>
+    <p>In 2D, the rule y = x² gives a height for each x. In 3D, a rule gives a height z for each spot (x, y) on the floor. Here's our first 3D rule:</p>
+    <p class="rule">z = (x² + y²) ÷ 4</p>
+    <p>To find the height at (2, 1): square both numbers, add them, then divide by 4. (4 + 1) ÷ 4 = 1.25. So the point is (2, 1, 1.25). Press "Add a point" to work out the points one by one.</p>
     <div class="demo" data-demo="surface-steps"></div>
-    <p class="takeaway">Just like dots on a grid made lines and curves, dots in space make surfaces.</p>
+    <p class="takeaway">Every dot is one calculation. With enough dots, you can see a shape. This one is a bowl. Try the ramp and the saddle too, which have different rules.</p>
   </section>
 
   <section>
-    <h2>Slice it</h2>
-    <p>Cut the bowl with a flat wall. Look at the orange edge where the wall cuts through.</p>
+    <h2>Slice it flat: z = 0, then z = 1</h2>
+    <p>Here's another way to understand the bowl. Pick one height, and find every spot where the bowl is exactly that high. It's like cutting the bowl with a flat sheet of paper.</p>
+    <p>Start with <b>z = 0</b>. Where is (x² + y²) ÷ 4 equal to 0? Only at (0, 0). Then press "Next slice" for <b>z = 1</b>. Now we need x² + y² = 4. That's a circle rule, just like on the Circles page!</p>
+    <div class="demo" data-demo="level-slices"></div>
+    <p class="takeaway">Every flat slice of the bowl is a circle, and higher slices make bigger circles. Stack them up and you get the bowl. Maps use these rings too, to show hills. They're called contour lines.</p>
+  </section>
+
+  <section>
+    <h2>Slicing the other way</h2>
+    <p>Now cut the bowl with an up-and-down wall instead, at one y value. Look at the orange edge where the wall cuts through.</p>
     <div class="demo" data-demo="slice3d"></div>
-    <p class="takeaway">Every slice of the bowl is a parabola, the same U-shape as y = x². 3D graphs are built from the 2D graphs you already know.</p>
+    <p class="takeaway">These slices are parabolas, the same U-shape as y = x². So a 3D bowl is made of 2D shapes you already know: circles one way, parabolas the other.</p>
   </section>
 
   <section>
     <h2>Quiz time</h2>
-    <p>Read 3D points, work out heights, and name the shapes.</p>
+    <p>Read 3D points, work out heights, slice bowls, and name the shapes.</p>
     <div data-quiz="space"></div>
   </section>
 

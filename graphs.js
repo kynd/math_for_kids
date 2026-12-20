@@ -228,10 +228,14 @@
     canvas.addEventListener("pointercancel", end);
   }
   const SURF = {
-    bowl: { title: "Bowl", eq: "z = (x² + y²) ÷ 4", f: (x, y) => (x * x + y * y) / 4 },
-    ramp: { title: "Ramp", eq: "z = (x + y) ÷ 2", f: (x, y) => (x + y) / 2 },
-    saddle: { title: "Saddle", eq: "z = (x² " + MINUS + " y²) ÷ 4", f: (x, y) => (x * x - y * y) / 4 },
-    dome: { title: "Dome", eq: "z = 4 " + MINUS + " (x² + y²) ÷ 4", f: (x, y) => 4 - (x * x + y * y) / 4 }
+    bowl: { title: "Bowl", eq: "z = (x² + y²) ÷ 4", f: (x, y) => (x * x + y * y) / 4,
+      calc: (x, y) => `(${par(x)}² + ${par(y)}²) ÷ 4 = (${x * x} + ${y * y}) ÷ 4 = ${x * x + y * y} ÷ 4 = <b>${fmtN((x * x + y * y) / 4)}</b>` },
+    ramp: { title: "Ramp", eq: "z = (x + y) ÷ 2", f: (x, y) => (x + y) / 2,
+      calc: (x, y) => `(${par(x)} + ${par(y)}) ÷ 2 = ${fmtN(x + y)} ÷ 2 = <b>${fmtN((x + y) / 2)}</b>` },
+    saddle: { title: "Saddle", eq: "z = (x² " + MINUS + " y²) ÷ 4", f: (x, y) => (x * x - y * y) / 4,
+      calc: (x, y) => `(${par(x)}² ${MINUS} ${par(y)}²) ÷ 4 = (${x * x} ${MINUS} ${y * y}) ÷ 4 = ${fmtN(x * x - y * y)} ÷ 4 = <b>${fmtN((x * x - y * y) / 4)}</b>` },
+    dome: { title: "Dome", eq: "z = 4 " + MINUS + " (x² + y²) ÷ 4", f: (x, y) => 4 - (x * x + y * y) / 4,
+      calc: (x, y) => `4 ${MINUS} (${x * x} + ${y * y}) ÷ 4 = <b>${fmtN(4 - (x * x + y * y) / 4)}</b>` }
   };
 
   // ---------- step-by-step rules ----------
@@ -508,46 +512,140 @@
       redraws.push(draw); upd();
     },
 
-    // Build a surface one row of points at a time.
+    // Build a surface one point at a time, showing the arithmetic for each point.
     "surface-steps"(el) {
-      const { canvas, controls, out } = build(el, "4 / 3", "A 3D surface built from rows of points");
+      const { canvas, controls, out } = build(el, "4 / 3", "A 3D surface built one point at a time");
       const state = { yaw: YAW, pitch: PITCH };
-      let key = "bowl", rows = 0, joined = false;
-      choices(el, canvas, [["bowl", "Bowl"], ["ramp", "Ramp"], ["saddle", "Saddle"]], key, k => { key = k; rows = 0; joined = false; upd(); });
-      const add = button(controls, "Add a row", () => { if (rows < 7) { rows++; upd(); } });
+      let key = "bowl", count = 0, joined = false;
+      const ruleBox = document.createElement("p");
+      ruleBox.className = "rule";
+      el.insertBefore(ruleBox, canvas);
+      choices(el, ruleBox, [["bowl", "Bowl"], ["ramp", "Ramp"], ["saddle", "Saddle"]], key, k => { key = k; count = 0; joined = false; upd(); });
+      const XY = i => [3 - Math.floor(i / 7), -3 + (i % 7)];
+      const addP = button(controls, "Add a point", () => { if (count < 49) { count++; upd(); } });
+      const addR = button(controls, "Finish the row", () => { count = Math.min(49, Math.ceil((count + 1) / 7) * 7); upd(); }, true);
+      const all = button(controls, "Fill all", () => { count = 49; upd(); }, true);
       const join = button(controls, "Connect", () => { joined = true; upd(); });
-      const all = button(controls, "Fill all", () => { rows = 7; upd(); }, true);
-      button(controls, "Start over", () => { rows = 0; joined = false; upd(); }, true);
+      button(controls, "Start over", () => { count = 0; joined = false; upd(); }, true);
       function draw() {
         const { ctx, w, h } = surface(canvas), c = colors(), f = SURF[key].f;
         const P = cam3(w, h, state.yaw, state.pitch, 0.9, Math.min(w / 11, h / 9.5));
         floor3(ctx, P, c, 3);
         axes3(ctx, P, c, -2.5, 5);
         if (joined) mesh3(ctx, P, f, c.curve, 1.5, 3);
-        for (let r = 0; r < rows; r++) {
-          const x = 3 - r;
-          for (let y = -3; y <= 3; y++) {
-            const z = f(x, y);
-            if (!joined) seg3(ctx, P, [x, y, 0], [x, y, z], c.muted, 1, [3, 3]);
-            const q = P(x, y, z);
-            dot(ctx, q[0], q[1], r === rows - 1 && !joined ? 5.5 : 4, c.accent);
+        for (let i = 0; i < count; i++) {
+          const [x, y] = XY(i), z = f(x, y), latest = i === count - 1 && !joined;
+          if (latest) seg3(ctx, P, [x, y, 0], [x, y, z], c.accent, 2.5);
+          else if (!joined) seg3(ctx, P, [x, y, 0], [x, y, z], c.muted, 1, [3, 3]);
+          const q = P(x, y, z);
+          dot(ctx, q[0], q[1], latest ? 7 : 4, latest ? c.ink : c.accent);
+          if (latest) {
+            const s = P(x, y, 0);
+            dot(ctx, s[0], s[1], 4, c.accent);
+            label(ctx, pt3(x, y, z), q[0] + 10, q[1] - 6, c.ink, "left", "bottom", 13);
           }
         }
       }
       function upd() {
         const S = SURF[key];
-        add.disabled = rows >= 7;
-        all.disabled = rows >= 7;
-        join.disabled = rows < 7 || joined;
-        if (rows === 0) out.innerHTML = `Rule: <b>${S.eq}</b>. Press "Add a row" to start.`;
-        else if (joined) out.innerHTML = `That is the ${S.title.toLowerCase()} <b>${S.eq}</b>. Drag to spin it around.`;
-        else if (rows < 7) {
-          const x = 3 - (rows - 1);
-          out.innerHTML = `Row x = ${fmtN(x)}: for example at ${pt(x, 0)}, z = <b>${fmtN(S.f(x, 0))}</b>. ${rows} of 7 rows.`;
-        } else out.innerHTML = "All 49 points are placed. Press Connect!";
+        ruleBox.textContent = "Rule: " + S.eq;
+        addP.disabled = addR.disabled = all.disabled = count >= 49;
+        join.disabled = count < 49 || joined;
+        if (count === 0) out.innerHTML = `Press "Add a point". We start at the corner ${pt(3, -3)} and work across.`;
+        else if (joined) out.innerHTML = `That is the ${S.title.toLowerCase()}. Every point on it follows <b>${S.eq}</b>. Drag to spin it.`;
+        else {
+          const [x, y] = XY(count - 1), z = S.f(x, y);
+          out.innerHTML = `At ${pt(x, y)} on the floor: z = ${S.calc(x, y)}. So the point is <b>${pt3(x, y, z)}</b>. ` +
+            (count === 49 ? "All 49 points are placed. Press Connect!" : `(${count} of 49)`);
+        }
         draw();
       }
       spinnable(canvas, state, draw);
+      redraws.push(draw); upd();
+    },
+
+    // Slice the bowl flat at heights z = 0, 1, 2, ... and look from the side and from above.
+    "level-slices"(el) {
+      const f = SURF.bowl.f;
+      const duo = document.createElement("div");
+      duo.className = "duo";
+      const mk = (cap, aria) => {
+        const fig = document.createElement("figure");
+        const cv = document.createElement("canvas");
+        cv.className = "graph"; cv.style.aspectRatio = "1 / 1";
+        cv.setAttribute("role", "img"); cv.setAttribute("aria-label", aria);
+        const fc = document.createElement("figcaption"); fc.textContent = cap;
+        fig.append(cv, fc); duo.append(fig);
+        return cv;
+      };
+      const c3 = mk("From the side (drag to spin)", "The bowl with flat slices at different heights");
+      const c2 = mk("Looking down from above", "The slices seen from above, as circles on a grid");
+      const controls = document.createElement("div"); controls.className = "controls";
+      const out = document.createElement("p"); out.className = "readout"; out.setAttribute("aria-live", "polite");
+      const ruleBox = document.createElement("p"); ruleBox.className = "rule"; ruleBox.textContent = "Rule: " + SURF.bowl.eq;
+      el.append(ruleBox, duo, controls, out);
+      const MAIN = [0, 1, 2, 3, 4], EXTRA = [];
+      for (let z = 0.25; z < 4; z += 0.25) if (!MAIN.includes(z)) EXTRA.push(z);
+      const state = { yaw: YAW, pitch: PITCH };
+      let n = 1, extra = false, bowl = false;
+      const next = button(controls, "Next slice", () => { if (n < MAIN.length) { n++; upd(); } });
+      const more = button(controls, "Fill in between", () => { extra = true; upd(); }, true);
+      const show = button(controls, "Show the bowl", () => { bowl = !bowl; upd(); }, true);
+      button(controls, "Start over", () => { n = 1; extra = false; bowl = false; upd(); }, true);
+      const R = z => 2 * Math.sqrt(z);
+      const cur = () => MAIN[n - 1];
+      function ring3(ctx, P, z, color, width) {
+        const r = R(z);
+        if (r === 0) { const q = P(0, 0, 0); dot(ctx, q[0], q[1], width + 3, color); return; }
+        ctx.strokeStyle = color; ctx.lineWidth = width; ctx.setLineDash([]); ctx.beginPath();
+        for (let i = 0; i <= 72; i++) { const t = i / 72 * Math.PI * 2, q = P(r * Math.cos(t), r * Math.sin(t), z); i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]); }
+        ctx.stroke();
+      }
+      function draw3() {
+        const { ctx, w, h } = surface(c3), c = colors();
+        const P = cam3(w, h, state.yaw, state.pitch, 1.6, Math.min(w, h) / 10.5);
+        floor3(ctx, P, c, 3);
+        axes3(ctx, P, c, -0.5, 5);
+        if (bowl) mesh3(ctx, P, f, c.line, 1, 4, 1);
+        const z0 = cur();
+        const sq = [[-4.2, -4.2], [4.2, -4.2], [4.2, 4.2], [-4.2, 4.2]].map(([x, y]) => P(x, y, z0));
+        ctx.fillStyle = c.fill; ctx.beginPath(); sq.forEach((q, i) => (i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]))); ctx.closePath(); ctx.fill();
+        if (extra) EXTRA.forEach(z => ring3(ctx, P, z, c.muted, 1));
+        for (let i = 0; i < n; i++) ring3(ctx, P, MAIN[i], i === n - 1 ? c.accent : c.curve, i === n - 1 ? 4 : 2.5);
+        const t = P(0, 0, z0);
+        label(ctx, "z = " + fmtN(z0), Math.min(t[0] + R(z0) * Math.min(w, h) / 10.5 + 8, w - 40), t[1], c.accent, "left", "middle", 13);
+      }
+      function draw2() {
+        const { ctx, w, h } = surface(c2), c = colors();
+        const v = view2d(w, h, [-4.6, 4.6, -4.6, 4.6], 10);
+        grid2d(ctx, v, c);
+        if (extra) EXTRA.forEach(z => circle2d(ctx, v, R(z), c.muted, 1));
+        for (let i = 0; i < n; i++) {
+          const z = MAIN[i], now = i === n - 1, col = now ? c.accent : c.curve;
+          if (z === 0) dot(ctx, v.sx(0), v.sy(0), now ? 7 : 5, col);
+          else circle2d(ctx, v, R(z), col, now ? 4 : 2.5);
+          const a = R(z) * 0.707;
+          label(ctx, "z = " + z, v.sx(a) + 5, v.sy(a) - 3, col, "left", "bottom", 12);
+        }
+      }
+      function draw() { draw3(); draw2(); }
+      function upd() {
+        const z = cur();
+        next.disabled = n >= MAIN.length;
+        more.disabled = n < MAIN.length || extra;
+        show.textContent = bowl ? "Hide the bowl" : "Show the bowl";
+        let msg;
+        if (z === 0) msg = `<b>Slice at z = 0:</b> (x² + y²) ÷ 4 = 0, so x² + y² = 0. Only (0, 0) works, so this slice is just one point: the very bottom of the bowl.`;
+        else {
+          const r = R(z), rs = Number.isInteger(r) ? String(r) : "about " + r.toFixed(1);
+          msg = `<b>Slice at z = ${z}:</b> (x² + y²) ÷ 4 = ${z}, so x² + y² = ${4 * z}. That's a circle with radius ${rs}!`;
+        }
+        if (extra) msg += " With lots of slices stacked up, you can see the bowl's shape.";
+        else if (n === MAIN.length) msg += " Press Fill in between to add more slices.";
+        out.innerHTML = msg;
+        draw();
+      }
+      spinnable(c3, state, draw3);
       redraws.push(draw); upd();
     },
 
@@ -728,10 +826,24 @@
         };
       },
       click() {
+        const r = pick([2, 3, 4, 5, 5, 10, 10]);
+        const parts = [null, [1, 1, "top right"], [-1, 1, "top left"], [-1, -1, "bottom left"], [1, -1, "bottom right"]];
+        const part = r >= 5 ? pick(parts) : null;
+        const onCircle = (x, y) => x * x + y * y === r * r;
+        const inPart = (x, y) => !part || (Math.sign(x) === part[0] && Math.sign(y) === part[1]);
+        const where = part ? ` in the <b>${part[2]}</b> part, where x is ${part[0] > 0 ? "positive" : "negative"} and y is ${part[1] > 0 ? "positive" : "negative"}` : "";
+        const m = r + 1.5;
         return {
-          text: "Tap any point that is on the circle <b>x² + y² = 25</b>.", box: [-6.5, 6.5, -6.5, 6.5],
-          click: (x, y) => x * x + y * y === 25, showCircle: 5,
-          explain: p => (p ? `${pt(p[0], p[1])}: ${p[0] * p[0]} + ${p[1] * p[1]} = ${p[0] * p[0] + p[1] * p[1]}. ` : "") + "The green dots are all 12 whole-number points on the circle."
+          text: `Tap a point on the circle <b>${circleEq(r)}</b>${where}.`, box: [-m, m, -m, m],
+          click: (x, y) => onCircle(x, y) && inPart(x, y), showCircle: r, onCircle,
+          explain: p => {
+            let t = "";
+            if (p) {
+              const sum = p[0] * p[0] + p[1] * p[1];
+              t = `${pt(p[0], p[1])}: ${par(p[0])}² + ${par(p[1])}² = ${sum}` + (sum === r * r ? (inPart(p[0], p[1]) ? ". " : `, which is on the circle, but not in the ${part[2]} part. `) : `, not ${r * r}. `);
+            }
+            return t + `The green dots are the right answers${part ? "" : ": every whole-number point on the circle"}.`;
+          }
         };
       }
     },
@@ -777,6 +889,14 @@
         return {
           text: "What are this point's three numbers? (x is orange, y is green, z is up.)", options, answer, points3: [p], hideLabels: true,
           explain: () => `Go ${fmtN(p[0])} along orange x, ${fmtN(p[1])} along green y, then ${p[2]} up. That's <b>${right}</b>.`
+        };
+      },
+      level() {
+        const r = rand(1, 6), z = r * r;
+        const { options, answer } = choicesFrom(String(r), shuffle([String(z), String(2 * r), String(r + 1)]));
+        return {
+          text: `The bowl <b>z = x² + y²</b> is sliced flat at height z = ${z}. The slice is a circle. What is its radius?`, options, answer,
+          explain: () => `At z = ${z}, the rule says x² + y² = ${z}. ${r} × ${r} = ${z}, so the radius is <b>${r}</b>.`
         };
       },
       floor() {
@@ -829,8 +949,12 @@
         grid2d(ctx, V, c);
         if (q.plot && (!q.plotAfter || done)) plotFn(ctx, V, q.plot, c.curve, 3.5);
         if (q.showCircle && done) {
-          circle2d(ctx, V, q.showCircle, c.curve, 2.5);
-          for (let x = -5; x <= 5; x++) for (let y = -5; y <= 5; y++) if (x * x + y * y === 25) dot(ctx, V.sx(x), V.sy(y), 5, c.green);
+          const r = q.showCircle;
+          circle2d(ctx, V, r, c.curve, 2.5);
+          for (let x = -r; x <= r; x++) for (let y = -r; y <= r; y++) {
+            if (q.click(x, y)) dot(ctx, V.sx(x), V.sy(y), 6, c.green);
+            else if (q.onCircle(x, y)) dot(ctx, V.sx(x), V.sy(y), 3.5, c.muted);
+          }
         }
         if (q.target && done) dot(ctx, V.sx(q.target[0]), V.sy(q.target[1]), 8, c.green);
         if (picked && done && !q.click(picked[0], picked[1])) cross(ctx, V.sx(picked[0]), V.sy(picked[1]), 6, c.accent);
