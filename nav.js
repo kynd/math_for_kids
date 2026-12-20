@@ -4,24 +4,26 @@
   const PAGES = [
     { href: "index.html", title: "Home" },
     { group: "Drawing graphs", color: "--t0" },
+    { href: "graphs.html", title: "Overview" },
     { href: "graphs-lines.html", title: "Points and lines", num: "1" },
     { href: "graphs-curves.html", title: "Curves", num: "2" },
     { href: "graphs-circles.html", title: "Circles", num: "3" },
     { href: "graphs-3d.html", title: "3D graphs", num: "4" },
-    { group: "Calculus" },
+    { group: "First Steps in Calculus" },
+    { href: "calculus.html", title: "Overview", color: "--t1" },
     { href: "limits.html", title: "Limits", num: "1", color: "--t1" },
     { href: "derivatives.html", title: "Derivatives", num: "2", color: "--t2" },
     { href: "integrals.html", title: "Integrals", num: "3", color: "--t3" },
     { href: "connection.html", title: "The Big Connection", num: "4", color: "--t4" }
   ];
   const here = location.pathname.split("/").pop() || "index.html";
-  let groupColor = null, current = "Home";
+  let groupColor = null, groupName = "", current = "Home";
 
   const nav = document.createElement("nav");
   nav.className = "side";
   nav.id = "side-nav";
   nav.setAttribute("aria-label", "All pages");
-  let html = '<a class="brand" href="index.html">First Steps in Calculus</a>';
+  let html = '<a class="brand" href="index.html">Math for Kids</a>';
   let open = false;
   PAGES.forEach(p => {
     if (p.group) {
@@ -29,11 +31,12 @@
       html += `<p class="side-group">${p.group}</p><ul>`;
       open = true;
       groupColor = p.color || null;
+      groupName = p.group;
       return;
     }
     const color = p.color || groupColor || "--accent";
     const isHere = p.href === here;
-    if (isHere) current = p.title;
+    if (isHere) current = p.title === "Overview" ? groupName : p.title;
     const item = `<a class="item" href="${p.href}" style="--tc: var(${color})"${isHere ? ' aria-current="page"' : ""}>` +
       (p.num ? `<span class="num">${p.num}</span>` : "") + `<span>${p.title}</span></a>`;
     html += open ? `<li>${item}</li>` : item;
